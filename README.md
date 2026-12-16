@@ -4,7 +4,7 @@
 
 **向日葵 × 黎明 × 织光 · Liming Lab**　[官方网站](https://liminglab.cn) · [项目仓库](https://github.com/daswe-studio/hamster-underground)
 
-由 Google Labs Pillowfort 辅助制作，导出后完成独立网页适配。当前版本 V1.0.1。项目代码在权利人有权许可的范围内采用 [MIT](LICENSE)，图片、音乐、截图和第三方组件单列。见 [授权记录](THIRD_PARTY.md)。
+由 Google Labs Pillowfort 辅助制作，导出后完成独立网页适配。当前版本 V1.0.2。项目代码在权利人有权许可的范围内采用 [MIT](LICENSE)，图片、音乐、截图和第三方组件单列。见 [授权记录](THIRD_PARTY.md)。
 
 ## 游戏截图（Chromium 模拟手机视口）
 
