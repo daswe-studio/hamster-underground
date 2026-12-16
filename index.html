@@ -1,0 +1,3599 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <link rel="icon" href="assets/sprites/hamster_base.png">
+  <title>仓鼠地下王国</title>
+  <style>
+    @font-face {
+      font-family: "Varela Round";
+      src: url("assets/fonts/VarelaRound-Regular.ttf") format("truetype");
+      font-weight: 400 700;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-wood: rgba(50, 31, 19, 0.9);
+      --bg-wood-solid: rgba(54, 34, 21, 0.96);
+      --bg-wood-deep: rgba(34, 20, 12, 0.94);
+      --border-gold: #e0aa56;
+      --border-gold-soft: rgba(224, 170, 86, 0.55);
+      --border-wood: #805636;
+      --text-cream: #fff7ea;
+      --text-muted: #e3caa4;
+      --accent-amber: #f7be4d;
+      --accent-green: #7fd173;
+      --accent-pink: #ff8fb8;
+      --accent-red: #ec705e;
+      --shadow-deep: 0 6px 20px rgba(14, 7, 3, 0.54);
+      --font-ui: "Varela Round", "PingFang SC", "Hiragino Maru Gothic ProN", "Yuanti SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1d120b;
+      font-family: var(--font-ui);
+      color: var(--text-cream);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Unified SVG Icon Sizing */
+    .ico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      line-height: 0;
+    }
+
+    .ui-svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .ui-svg.sm {
+      width: 15px;
+      height: 15px;
+    }
+
+    .ui-svg.md {
+      width: 20px;
+      height: 20px;
+    }
+
+    .ui-svg.lg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .ui-svg.xl {
+      width: 28px;
+      height: 28px;
+    }
+
+    /* Diegetic HUD Overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .hud-hidden {
+      display: none !important;
+    }
+
+    /* ============================================================
+       TOP STATUS BAR — 3 Functional Zones:
+       1. Resources (Seeds / Berries / Food Cap / Relics)
+       2. Colony & Season (Pop / Breed | Season & Progress)
+       3. System Controls (Pause / Speed / Audio / Menu)
+       ============================================================ */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hud-zone {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(180deg, rgba(66, 42, 26, 0.9), rgba(40, 24, 15, 0.93));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 2px solid rgba(224, 170, 86, 0.72);
+      border-radius: 16px;
+      padding: 4px 7px;
+      box-shadow: var(--shadow-deep), inset 0 1px 0 rgba(255, 236, 200, 0.18);
+      pointer-events: auto;
+      position: relative;
+    }
+
+    .stat-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 10px;
+      background: rgba(24, 14, 8, 0.42);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text-cream);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
+      white-space: nowrap;
+    }
+
+    .stat-item.clickable {
+      cursor: pointer;
+      border: 1px solid rgba(224, 170, 86, 0.42);
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .stat-item.clickable:hover {
+      border-color: var(--border-gold);
+      background: rgba(102, 67, 29, 0.62);
+      transform: translateY(-1px);
+    }
+
+    .stat-item.clickable:active {
+      transform: scale(0.96);
+    }
+
+    .stat-item.warn {
+      background: rgba(150, 38, 28, 0.6);
+      border: 1px solid rgba(242, 130, 114, 0.65);
+      color: #ffd8d0;
+    }
+
+    .stat-divider {
+      width: 1.5px;
+      height: 20px;
+      background: rgba(224, 170, 86, 0.28);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .season-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      line-height: 1;
+    }
+
+    .season-bar-wrap {
+      width: 68px;
+      height: 5px;
+      background: rgba(18, 10, 5, 0.78);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(224, 170, 86, 0.35);
+    }
+
+    .season-bar-fill {
+      height: 100%;
+      width: 10%;
+      background: linear-gradient(90deg, #f5b942, #ffe58f);
+      transition: width 0.2s linear;
+    }
+
+    .mini-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 34px;
+      min-width: 34px;
+      padding: 4px 9px;
+      background: linear-gradient(180deg, #6e482c, #4b2f1c);
+      border: 1.5px solid var(--border-gold-soft);
+      border-radius: 10px;
+      color: var(--text-cream);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+      white-space: nowrap;
+    }
+
+    .mini-btn:hover {
+      filter: brightness(1.12);
+      border-color: var(--border-gold);
+    }
+
+    .mini-btn:active {
+      transform: scale(0.94);
+    }
+
+    .mini-btn.icon-only {
+      padding: 4px;
+      width: 34px;
+      height: 34px;
+    }
+
+    .mini-btn.active-state {
+      background: linear-gradient(180deg, #c48534, #8c5619);
+      border-color: #ffe8ad;
+      color: #fff8e6;
+    }
+
+    .mini-btn.compact {
+      min-height: 28px;
+      padding: 3px 8px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+
+    .mini-btn.breed-ready {
+      background: linear-gradient(180deg, #569648, #35682c);
+      border-color: #c1f7a3;
+      animation: pulse-soft 1.6s infinite;
+    }
+
+    .mini-btn.disabled {
+      opacity: 0.52;
+      border-color: var(--border-wood);
+      filter: grayscale(0.3);
+      animation: none;
+    }
+
+    @keyframes pulse-soft {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(127, 209, 115, 0.45); }
+      50% { box-shadow: 0 0 10px 2px rgba(127, 209, 115, 0.65); }
+    }
+
+    /* Audio Popover in Top Right */
+    #audio-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 236px;
+      background: var(--bg-wood-solid);
+      border: 2px solid var(--border-gold);
+      border-radius: 15px;
+      padding: 12px 13px;
+      box-shadow: var(--shadow-deep);
+      z-index: 35;
+      pointer-events: auto;
+    }
+
+    .audio-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-cream);
+    }
+
+    .audio-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .audio-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .audio-slider {
+      width: 112px;
+      accent-color: var(--accent-amber);
+      cursor: pointer;
+    }
+
+    .toggle-pill {
+      min-width: 58px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-gold);
+      background: rgba(127, 209, 115, 0.28);
+      color: #dcffd4;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .toggle-pill.off {
+      background: rgba(40, 24, 15, 0.72);
+      border-color: var(--border-wood);
+      color: var(--text-muted);
+    }
+
+    /* ============================================================
+       MIDDLE LAYER: Toasts, Relic Drawer, Hamster Card, Inspector & Zoom
+       ============================================================ */
+    #mid-layer {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 8px;
+      pointer-events: none;
+      min-height: 0;
+    }
+
+    #toast-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      max-width: min(460px, 88vw);
+    }
+
+    .toast-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(180deg, rgba(60, 38, 23, 0.95), rgba(38, 23, 14, 0.96));
+      border: 2px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 7px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-cream);
+      text-align: left;
+      box-shadow: var(--shadow-deep);
+      animation: toast-in 0.22s ease-out;
+    }
+
+    .toast-item.ruin {
+      border-color: #ffd76a;
+      background: linear-gradient(180deg, rgba(86, 58, 22, 0.96), rgba(48, 30, 12, 0.96));
+      color: #fff3c4;
+    }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Relic Almanac Drawer */
+    #relic-panel {
+      position: absolute;
+      top: 8px;
+      left: 4px;
+      width: min(320px, 88vw);
+      max-height: 52vh;
+      overflow-y: auto;
+      background: var(--bg-wood-solid);
+      border: 2px solid var(--border-gold);
+      border-radius: 16px;
+      padding: 12px;
+      pointer-events: auto;
+      box-shadow: var(--shadow-deep);
+      z-index: 28;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(224, 170, 86, 0.35);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--accent-amber);
+    }
+
+    .panel-title-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .close-x {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(224, 170, 86, 0.28);
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: 8px;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .close-x:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text-cream);
+    }
+
+    .relic-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 9px;
+      border-radius: 11px;
+      margin-bottom: 6px;
+      background: rgba(25, 15, 9, 0.55);
+      border: 1px solid rgba(128, 86, 54, 0.5);
+    }
+
+    .relic-row.found {
+      border-color: var(--border-gold);
+      background: rgba(94, 62, 26, 0.48);
+    }
+
+    .relic-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(40, 24, 14, 0.85);
+      border: 1.5px solid rgba(224, 170, 86, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .relic-row.found .relic-badge {
+      background: radial-gradient(circle at center, rgba(255, 224, 130, 0.28), rgba(56, 35, 16, 0.9));
+      border-color: var(--border-gold);
+    }
+
+    .relic-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffe39e;
+    }
+
+    .relic-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    /* Cute Hamster Profile Card (Bottom-Left of Mid Layer) */
+    #hamster-card {
+      position: absolute;
+      bottom: 8px;
+      left: 4px;
+      width: min(280px, calc(100vw - 82px));
+      background: linear-gradient(180deg, rgba(66, 42, 26, 0.95), rgba(40, 25, 15, 0.97));
+      border: 2px solid var(--border-gold);
+      border-radius: 16px;
+      padding: 11px 12px;
+      pointer-events: auto;
+      box-shadow: var(--shadow-deep), inset 0 1px 0 rgba(255, 236, 200, 0.2);
+      animation: toast-in 0.18s ease-out;
+      z-index: 25;
+    }
+
+    .hc-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 8px;
+    }
+
+    .hc-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: radial-gradient(circle at center, rgba(255, 224, 146, 0.35), rgba(34, 19, 10, 0.72));
+      border: 1.5px solid rgba(224, 170, 86, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .hc-avatar img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+    }
+
+    .hc-title-col {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .hc-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hc-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff3d1;
+    }
+
+    .hc-trait {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(247, 190, 77, 0.2);
+      border: 1px solid rgba(247, 190, 77, 0.45);
+      color: #ffe39e;
+    }
+
+    .hc-look-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .hc-coat-tag,
+    .hc-acc-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1.5px 6.5px;
+      border-radius: 999px;
+      line-height: 1.3;
+    }
+
+    .hc-coat-tag {
+      background: rgba(255, 240, 210, 0.14);
+      border: 1px solid rgba(240, 196, 128, 0.42);
+      color: #fff0d0;
+    }
+
+    .hc-coat-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1.2px solid rgba(68, 36, 18, 0.85);
+      flex-shrink: 0;
+    }
+
+    .hc-acc-tag {
+      background: rgba(255, 168, 198, 0.16);
+      border: 1px solid rgba(255, 180, 206, 0.42);
+      color: #ffd9e7;
+    }
+
+    .hc-status {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .hc-boost-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 225, 105, 0.18);
+      border: 1px solid rgba(255, 225, 105, 0.5);
+      color: #ffe885;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .hc-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+
+    .hc-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-cream);
+    }
+
+    .hc-bar-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      width: 58px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .hc-bar-track {
+      flex: 1;
+      height: 8px;
+      background: rgba(18, 10, 5, 0.75);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(224, 170, 86, 0.28);
+    }
+
+    .hc-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .hc-bar-fill.satiety {
+      background: linear-gradient(90deg, #f0a63a, #ffe07d);
+    }
+
+    .hc-bar-fill.mood {
+      background: linear-gradient(90deg, #e86b97, #ffb5cf);
+    }
+
+    .hc-bar-val {
+      width: 34px;
+      text-align: right;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .hc-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 7px;
+    }
+
+    .hc-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 38px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-gold);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-cream);
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.12s ease;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      white-space: nowrap;
+    }
+
+    .hc-btn.pet {
+      background: linear-gradient(180deg, #b85b7e, #853856);
+      border-color: #ffb8d2;
+    }
+
+    .hc-btn.feed {
+      background: linear-gradient(180deg, #bd822c, #875716);
+      border-color: #ffe299;
+    }
+
+    .hc-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .hc-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Tile Inspector Card */
+    #inspector-card {
+      position: absolute;
+      bottom: 8px;
+      left: 4px;
+      width: min(276px, calc(100vw - 82px));
+      background: var(--bg-wood-solid);
+      border: 2px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 9px 12px;
+      pointer-events: auto;
+      box-shadow: var(--shadow-deep);
+      z-index: 24;
+    }
+
+    .inspector-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    #inspector-title-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent-amber);
+    }
+
+    #inspector-body {
+      font-size: 12.5px;
+      color: var(--text-cream);
+      line-height: 1.45;
+    }
+
+    /* Corner Camera / Zoom Controls (Bottom-Right of Mid Layer) */
+    #zoom-controls {
+      position: absolute;
+      bottom: 8px;
+      right: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(180deg, rgba(64, 41, 25, 0.92), rgba(40, 25, 15, 0.95));
+      border: 2px solid rgba(224, 170, 86, 0.75);
+      border-radius: 15px;
+      padding: 5px;
+      pointer-events: auto;
+      box-shadow: var(--shadow-deep);
+      z-index: 22;
+    }
+
+    .zoom-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-wood);
+      background: linear-gradient(180deg, #6e482c, #4b2f1c);
+      color: var(--text-cream);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.12s ease, filter 0.12s ease;
+    }
+
+    .zoom-btn:hover {
+      border-color: var(--border-gold);
+      filter: brightness(1.1);
+    }
+
+    .zoom-btn:active {
+      transform: scale(0.92);
+    }
+
+    .zoom-sep {
+      width: 24px;
+      height: 1px;
+      background: rgba(224, 170, 86, 0.3);
+      margin: 1px 0;
+    }
+
+    #val-zoom {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      padding: 1px 0;
+      letter-spacing: 0.3px;
+    }
+
+    /* ============================================================
+       BOTTOM ACTION BAR + BUILD SUBMENU CARD DRAWER
+       ============================================================ */
+    #bottom-bar-wrap {
+      position: relative;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    #hint-strip {
+      background: rgba(34, 21, 13, 0.82);
+      border: 1px solid rgba(224, 170, 86, 0.36);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 11.5px;
+      color: #f3dbb2;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+      text-align: center;
+      max-width: min(560px, 92vw);
+    }
+
+    /* Compact Active Build / Decor Placement Bar */
+    #placement-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(66, 42, 25, 0.94), rgba(40, 24, 14, 0.96));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 2px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 5px 8px 5px 11px;
+      box-shadow: var(--shadow-deep);
+      pointer-events: auto;
+      max-width: min(460px, 94vw);
+      animation: drawer-up 0.14s ease-out;
+    }
+
+    .placement-info {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .placement-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      min-width: 0;
+    }
+
+    #placement-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff3d1;
+      white-space: nowrap;
+    }
+
+    #placement-meta {
+      font-size: 11px;
+      color: #f2d7a4;
+      white-space: nowrap;
+    }
+
+    .placement-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .decor-card.has-stock-card {
+      cursor: pointer;
+    }
+
+    .decor-card.has-stock-card:hover {
+      border-color: var(--border-gold);
+    }
+
+    /* Build Card Submenu Drawer */
+    #build-drawer,
+    #decor-drawer {
+      width: min(650px, 96vw);
+      background: linear-gradient(180deg, rgba(64, 41, 25, 0.95), rgba(38, 23, 14, 0.97));
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid var(--border-gold);
+      border-radius: 17px;
+      padding: 8px 10px 10px;
+      box-shadow: var(--shadow-deep), inset 0 1px 0 rgba(255, 236, 200, 0.2);
+      pointer-events: auto;
+      animation: drawer-up 0.16s ease-out;
+    }
+
+    @keyframes drawer-up {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .build-drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+      padding: 0 2px;
+    }
+
+    .build-drawer-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #ffe39e;
+      letter-spacing: 0.4px;
+      flex-wrap: wrap;
+    }
+
+    .decor-status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(247, 190, 77, 0.18);
+      border: 1px solid rgba(247, 190, 77, 0.48);
+      color: #ffe7a8;
+    }
+
+    .decor-status-pill.warn {
+      background: rgba(150, 42, 30, 0.55);
+      border-color: rgba(242, 130, 114, 0.65);
+      color: #ffd6ce;
+    }
+
+    .build-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .decor-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .build-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 5px 7px;
+      min-height: 76px;
+      background: linear-gradient(180deg, rgba(90, 58, 36, 0.9), rgba(54, 34, 20, 0.96));
+      border: 2px solid var(--border-wood);
+      border-radius: 13px;
+      color: var(--text-cream);
+      font-family: var(--font-ui);
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .build-card:hover {
+      border-color: var(--border-gold);
+      transform: translateY(-1px);
+    }
+
+    .build-card:active {
+      transform: scale(0.96);
+    }
+
+    .build-card.active {
+      background: linear-gradient(180deg, #c28334, #87531a);
+      border-color: #ffe8ad;
+      box-shadow: 0 0 14px rgba(247, 190, 77, 0.5);
+    }
+
+    .build-card.cant-afford {
+      opacity: 0.72;
+    }
+
+    .build-card-name {
+      font-size: 12.5px;
+      font-weight: 800;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .build-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 10.5px;
+      color: #f4d9a6;
+      white-space: nowrap;
+    }
+
+    .cost-tag {
+      padding: 1px 5px;
+      border-radius: 6px;
+      background: rgba(24, 14, 8, 0.52);
+      color: #ffe39e;
+      font-weight: 800;
+    }
+
+    .build-card.cant-afford .cost-tag {
+      background: rgba(145, 38, 28, 0.65);
+      color: #ffd0c7;
+    }
+
+    .decor-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 6px 6px;
+      background: linear-gradient(180deg, rgba(84, 54, 34, 0.92), rgba(50, 31, 19, 0.97));
+      border: 2px solid var(--border-wood);
+      border-radius: 13px;
+      color: var(--text-cream);
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .decor-card.active-place {
+      border-color: #ffe8ad;
+      background: linear-gradient(180deg, rgba(164, 108, 42, 0.92), rgba(96, 58, 20, 0.96));
+      box-shadow: 0 0 14px rgba(247, 190, 77, 0.45);
+    }
+
+    .decor-stock-badge {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(24, 14, 8, 0.68);
+      border: 1px solid rgba(224, 170, 86, 0.35);
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .decor-stock-badge.has-stock {
+      background: rgba(86, 150, 72, 0.85);
+      border-color: #c1f7a3;
+      color: #f6fff0;
+    }
+
+    .decor-card-name {
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.15;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .decor-card-effect {
+      font-size: 10px;
+      color: #f2d7a4;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .decor-card-actions {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 4px;
+      width: 100%;
+      margin-top: 2px;
+    }
+
+    .decor-act-btn {
+      min-height: 26px;
+      padding: 2px 4px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-gold-soft);
+      font-family: var(--font-ui);
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--text-cream);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s ease, filter 0.12s ease, opacity 0.12s ease;
+    }
+
+    .decor-act-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+
+    .decor-act-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .decor-act-btn.craft {
+      background: linear-gradient(180deg, #b5792e, #7c4d17);
+      border-color: #f2cb7c;
+    }
+
+    .decor-act-btn.place {
+      background: linear-gradient(180deg, #569648, #35682c);
+      border-color: #bcefa3;
+    }
+
+    .decor-act-btn:disabled {
+      opacity: 0.44;
+      cursor: not-allowed;
+      filter: grayscale(0.45);
+    }
+
+    #btn-decor-toggle.drawer-open .build-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Primary Bottom Dock */
+    #bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: linear-gradient(180deg, rgba(64, 41, 25, 0.94), rgba(38, 24, 15, 0.96));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 2px solid var(--border-gold);
+      border-radius: 18px;
+      padding: 6px 9px;
+      box-shadow: var(--shadow-deep), inset 0 1px 0 rgba(255, 232, 194, 0.2);
+      pointer-events: auto;
+      max-width: 100%;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tool-divider {
+      width: 1.5px;
+      height: 36px;
+      background: rgba(224, 170, 86, 0.34);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-width: 82px;
+      min-height: 46px;
+      padding: 6px 12px;
+      background: linear-gradient(180deg, rgba(90, 58, 36, 0.92), rgba(56, 35, 21, 0.96));
+      border: 2px solid var(--border-wood);
+      border-radius: 12px;
+      color: var(--text-cream);
+      font-family: var(--font-ui);
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .tool-btn:hover {
+      border-color: var(--border-gold);
+    }
+
+    .tool-btn:active {
+      transform: scale(0.95);
+    }
+
+    .tool-btn.active,
+    .tool-btn.drawer-open {
+      background: linear-gradient(180deg, #c28334, #87531a);
+      border-color: #ffe8ad;
+      box-shadow: 0 0 12px rgba(247, 190, 77, 0.5);
+    }
+
+    .tool-btn > *,
+    .tool-btn svg {
+      pointer-events: none;
+    }
+
+    .tool-text-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1.15;
+    }
+
+    .tool-label {
+      font-size: 13.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .tool-sub {
+      font-size: 10.5px;
+      color: #f4d9a6;
+      margin-top: 1px;
+      white-space: nowrap;
+    }
+
+    .hotkey-badge {
+      position: absolute;
+      top: 3px;
+      right: 5px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: rgba(255, 232, 185, 0.65);
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .build-chevron {
+      transition: transform 0.18s ease;
+      color: #ffe39e;
+    }
+
+    #btn-build-toggle.drawer-open .build-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* ============================================================
+       COZY STORYBOOK FULL-SCREEN START SCREEN, SETTINGS & ABOUT
+       ============================================================ */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 40;
+      overflow: hidden;
+      pointer-events: auto;
+      background: #3d2211;
+      opacity: 1;
+      transition: opacity 0.36s ease, transform 0.36s ease;
+    }
+
+    #title-overlay.title-fading {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+
+    #title-fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    #title-stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding:
+        max(18px, calc(env(safe-area-inset-top) + 12px))
+        max(16px, env(safe-area-inset-right))
+        max(22px, calc(env(safe-area-inset-bottom) + 14px))
+        max(16px, env(safe-area-inset-left));
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #title-stage.stage-dimmed {
+      opacity: 0.12;
+      transform: scale(0.985);
+      pointer-events: none;
+    }
+
+    /* Top Hand-Drawn Logo + Interactive Mascot Hamster */
+    .title-logo-zone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: min(370px, 92vw);
+      margin-top: clamp(2px, 1.5dvh, 18px);
+      pointer-events: none;
+    }
+
+    .logo-hamster-btn {
+      position: relative;
+      z-index: 4;
+      width: clamp(92px, 24vw, 118px);
+      height: clamp(72px, 18vw, 90px);
+      margin-bottom: -26px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      pointer-events: auto;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.18s ease;
+    }
+
+    .logo-hamster-btn:active {
+      transform: scale(0.95);
+    }
+
+    .logo-hamster-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 5px 8px rgba(68, 36, 18, 0.34));
+    }
+
+    .lh-body-group {
+      transform-origin: 70px 78px;
+      animation: lh-idle-peek 3.8s ease-in-out infinite;
+    }
+
+    .lh-ear-l {
+      transform-origin: 45px 38px;
+      animation: lh-ear-twitch 5.2s ease-in-out infinite;
+    }
+
+    .lh-ear-r {
+      transform-origin: 95px 38px;
+      animation: lh-ear-twitch-r 6.4s ease-in-out infinite;
+    }
+
+    .lh-eyes-open {
+      animation: lh-auto-blink 4.8s step-end infinite;
+    }
+
+    .lh-eyes-closed {
+      opacity: 0;
+      animation: lh-auto-blink-closed 4.8s step-end infinite;
+    }
+
+    .lh-paw-wave,
+    .lh-puffed-cheeks,
+    .lh-seed-prop,
+    .lh-sunflower-prop {
+      opacity: 0;
+      transition: opacity 0.16s ease, transform 0.22s ease;
+    }
+
+    /* Easter Egg States */
+    .logo-hamster-btn.egg-blink .lh-eyes-open { opacity: 0 !important; animation: none; }
+    .logo-hamster-btn.egg-blink .lh-eyes-closed { opacity: 1 !important; animation: none; }
+    .logo-hamster-btn.egg-blink .lh-body-group { animation: lh-happy-hop 0.55s ease-in-out 2; }
+
+    .logo-hamster-btn.egg-wave .lh-paw-wave {
+      opacity: 1;
+      transform-origin: 102px 66px;
+      animation: lh-wave-paw 0.28s ease-in-out 4;
+    }
+    .logo-hamster-btn.egg-wave .lh-paw-r-rest { opacity: 0; }
+
+    .logo-hamster-btn.egg-puff .lh-puffed-cheeks {
+      opacity: 1;
+      transform-origin: 70px 58px;
+      animation: lh-puff-cheeks 0.9s ease-in-out;
+    }
+
+    .logo-hamster-btn.egg-seed .lh-seed-prop {
+      opacity: 1;
+      transform-origin: 70px 70px;
+      animation: lh-nibble-seed 0.26s ease-in-out 5;
+    }
+
+    .logo-hamster-btn.egg-hide .lh-body-group {
+      animation: lh-duck-peek 1.35s cubic-bezier(0.45, 0.05, 0.35, 1);
+    }
+
+    .logo-hamster-btn.egg-sunflower .lh-sunflower-prop {
+      opacity: 1;
+      transform-origin: 106px 68px;
+      animation: lh-sunflower-pop 1.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .logo-hamster-btn.egg-sunflower .lh-eyes-open { opacity: 0 !important; animation: none; }
+    .logo-hamster-btn.egg-sunflower .lh-eyes-closed { opacity: 1 !important; animation: none; }
+
+    @keyframes lh-idle-peek {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(0.8deg); }
+    }
+    @keyframes lh-ear-twitch {
+      0%, 86%, 100% { transform: rotate(0deg); }
+      90% { transform: rotate(-11deg); }
+      94% { transform: rotate(4deg); }
+    }
+    @keyframes lh-ear-twitch-r {
+      0%, 78%, 100% { transform: rotate(0deg); }
+      82% { transform: rotate(10deg); }
+      86% { transform: rotate(-3deg); }
+    }
+    @keyframes lh-auto-blink {
+      0%, 94%, 100% { opacity: 1; }
+      95%, 99% { opacity: 0; }
+    }
+    @keyframes lh-auto-blink-closed {
+      0%, 94%, 100% { opacity: 0; }
+      95%, 99% { opacity: 1; }
+    }
+    @keyframes lh-happy-hop {
+      0%, 100% { transform: translateY(0); }
+      45% { transform: translateY(-8px) scale(1.03); }
+    }
+    @keyframes lh-wave-paw {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-26deg); }
+    }
+    @keyframes lh-puff-cheeks {
+      0% { transform: scale(0.82); }
+      35%, 75% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+    @keyframes lh-nibble-seed {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-2.5px) rotate(-4deg); }
+    }
+    @keyframes lh-duck-peek {
+      0% { transform: translateY(0); }
+      28%, 55% { transform: translateY(34px); }
+      82% { transform: translateY(-5px); }
+      100% { transform: translateY(0); }
+    }
+    @keyframes lh-sunflower-pop {
+      0% { transform: scale(0.2) translateY(14px) rotate(-18deg); }
+      30% { transform: scale(1.12) translateY(-4px) rotate(6deg); }
+      50%, 82% { transform: scale(1) translateY(0) rotate(-3deg); }
+      100% { transform: scale(0.92) translateY(3px) rotate(0deg); }
+    }
+
+    .title-logo-svg {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 8px 14px rgba(58, 28, 10, 0.42));
+      animation: logo-float 4.6s ease-in-out infinite;
+    }
+
+    @keyframes logo-float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3.5px); }
+    }
+
+    /* Middle-Lower Vertical Menu Stack */
+    .title-menu-stack {
+      width: min(304px, 84vw);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-bottom: clamp(4px, 2dvh, 22px);
+    }
+
+    .title-menu-btn {
+      position: relative;
+      width: 100%;
+      min-height: 52px;
+      padding: 9px 18px;
+      border-radius: 20px;
+      border: 2.5px solid #f7e4bc;
+      background:
+        repeating-linear-gradient(
+          178deg,
+          rgba(255, 232, 186, 0.045) 0px,
+          rgba(255, 232, 186, 0.045) 4px,
+          rgba(40, 20, 8, 0.045) 4px,
+          rgba(40, 20, 8, 0.045) 9px
+        ),
+        linear-gradient(180deg, #986137 0%, #7a4925 56%, #623719 100%);
+      color: #fff8e8;
+      font-family: var(--font-ui);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 11px;
+      box-shadow:
+        0 5px 0 #462510,
+        0 10px 20px rgba(20, 9, 3, 0.46),
+        inset 0 2px 0 rgba(255, 245, 220, 0.3);
+      text-shadow: 0 2px 3px rgba(48, 22, 8, 0.65);
+      transition: transform 0.11s ease, filter 0.14s ease, box-shadow 0.11s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .title-menu-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .title-menu-btn:active {
+      transform: translateY(3px) scale(0.985);
+      box-shadow:
+        0 2px 0 #462510,
+        0 4px 10px rgba(20, 9, 3, 0.42),
+        inset 0 2px 0 rgba(255, 245, 220, 0.2);
+    }
+
+    /* Primary CTA Highlight — Warm Honey Gold */
+    .title-menu-btn.is-primary {
+      min-height: 58px;
+      border-color: #fff6d9;
+      background:
+        repeating-linear-gradient(
+          178deg,
+          rgba(255, 255, 255, 0.07) 0px,
+          rgba(255, 255, 255, 0.07) 4px,
+          rgba(148, 82, 16, 0.04) 4px,
+          rgba(148, 82, 16, 0.04) 9px
+        ),
+        linear-gradient(180deg, #ffd976 0%, #f0aa38 56%, #d98720 100%);
+      color: #42210b;
+      text-shadow: 0 1px 0 rgba(255, 246, 214, 0.65);
+      box-shadow:
+        0 5px 0 #8a4d11,
+        0 12px 26px rgba(34, 15, 4, 0.5),
+        inset 0 2px 0 rgba(255, 252, 232, 0.65);
+    }
+
+    .title-menu-btn.is-primary:active {
+      box-shadow:
+        0 2px 0 #8a4d11,
+        0 5px 12px rgba(34, 15, 4, 0.45),
+        inset 0 2px 0 rgba(255, 252, 232, 0.45);
+    }
+
+    .title-menu-btn .menu-ico-wrap {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: rgba(255, 246, 224, 0.18);
+      border: 1.5px solid rgba(255, 242, 210, 0.32);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .title-menu-btn.is-primary .menu-ico-wrap {
+      background: rgba(255, 250, 234, 0.46);
+      border-color: rgba(126, 68, 16, 0.25);
+    }
+
+    .menu-btn-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1.2;
+      min-width: 0;
+    }
+
+    .menu-btn-label {
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+    }
+
+    .title-menu-btn.is-primary .menu-btn-label {
+      font-size: 18.5px;
+      letter-spacing: 2px;
+    }
+
+    .continue-meta {
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 2px;
+      opacity: 0.88;
+      letter-spacing: 0.3px;
+    }
+
+    /* ============================================================
+       STORYBOOK MODALS: SETTINGS, ABOUT DIARY & CONFIRMATION
+       ============================================================ */
+    .story-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 48;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+      background: rgba(28, 14, 6, 0.62);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      animation: modal-fade-in 0.22s ease;
+    }
+
+    @keyframes modal-fade-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .story-panel {
+      width: min(410px, 92vw);
+      max-height: min(84dvh, 680px);
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #fff8e8 0%, #f7e8cb 100%);
+      border: 4px solid #8a5630;
+      outline: 2px solid #fff3d6;
+      outline-offset: -7px;
+      border-radius: 26px;
+      color: #4b2a14;
+      box-shadow:
+        0 18px 42px rgba(18, 8, 2, 0.58),
+        inset 0 2px 0 rgba(255, 255, 255, 0.78);
+      overflow: hidden;
+      animation: panel-pop-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes panel-pop-in {
+      from { opacity: 0; transform: translateY(14px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .story-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 18px 12px;
+      background: linear-gradient(180deg, #9b6439 0%, #7d4c27 100%);
+      border-bottom: 3px solid #633819;
+      color: #fff7e6;
+      flex-shrink: 0;
+    }
+
+    .story-panel-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      text-shadow: 0 2px 3px rgba(40, 18, 6, 0.55);
+    }
+
+    .story-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 240, 206, 0.55);
+      background: rgba(54, 28, 12, 0.45);
+      color: #fff6e0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.14s ease;
+    }
+
+    .story-close-btn:active {
+      transform: scale(0.92);
+    }
+
+    .story-panel-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px 18px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .story-panel-foot {
+      padding: 12px 18px 16px;
+      border-top: 1.5px dashed rgba(138, 86, 48, 0.28);
+      background: rgba(240, 218, 180, 0.45);
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .story-btn {
+      flex: 1;
+      min-height: 46px;
+      padding: 9px 16px;
+      border-radius: 16px;
+      border: 2px solid #f7e4bc;
+      background: linear-gradient(180deg, #986137 0%, #714220 100%);
+      color: #fff8e8;
+      font-family: var(--font-ui);
+      font-size: 15.5px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #4a2811, 0 6px 14px rgba(34, 15, 4, 0.28);
+      text-shadow: 0 1px 2px rgba(42, 18, 6, 0.55);
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+
+    .story-btn:active {
+      transform: translateY(2px) scale(0.98);
+      box-shadow: 0 2px 0 #4a2811;
+    }
+
+    .story-btn.primary {
+      background: linear-gradient(180deg, #ffd875 0%, #e89e2e 100%);
+      border-color: #fff6d9;
+      color: #42210b;
+      text-shadow: 0 1px 0 rgba(255, 246, 214, 0.65);
+      box-shadow: 0 4px 0 #8a4d11, 0 6px 14px rgba(34, 15, 4, 0.25);
+    }
+
+    .story-btn.danger {
+      background: linear-gradient(180deg, #e57a5c 0%, #c05136 100%);
+      border-color: #ffd8cb;
+      color: #fff8f2;
+      box-shadow: 0 4px 0 #782b18, 0 6px 14px rgba(34, 15, 4, 0.25);
+    }
+
+    /* Settings Rows, Custom Hand-Drawn Sliders & Pill Switches */
+    .settings-group {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .setting-card {
+      background: rgba(255, 252, 244, 0.78);
+      border: 1.5px solid rgba(138, 86, 48, 0.28);
+      border-radius: 16px;
+      padding: 11px 13px;
+      box-shadow: 0 2px 6px rgba(96, 54, 24, 0.08);
+    }
+
+    .setting-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .setting-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #4b2a14;
+    }
+
+    .setting-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 9px;
+    }
+
+    .cozy-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #d7bc92, #ead5b0);
+      border: 1.5px solid #9c6b42;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .cozy-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff5cc 0%, #f2b444 65%, #d68522 100%);
+      border: 2.5px solid #5a3216;
+      box-shadow: 0 2px 5px rgba(58, 28, 10, 0.35);
+      cursor: pointer;
+    }
+
+    .cozy-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff5cc 0%, #f2b444 65%, #d68522 100%);
+      border: 2.5px solid #5a3216;
+      box-shadow: 0 2px 5px rgba(58, 28, 10, 0.35);
+      cursor: pointer;
+    }
+
+    .cozy-slider:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .cozy-switch {
+      position: relative;
+      width: 56px;
+      height: 30px;
+      border-radius: 999px;
+      border: 2px solid #5e361a;
+      background: linear-gradient(180deg, #86cf6e 0%, #63b04d 100%);
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.18s ease;
+      box-shadow: inset 0 2px 4px rgba(34, 62, 22, 0.22);
+    }
+
+    .cozy-switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 28px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff9ec;
+      border: 2px solid #5e361a;
+      box-shadow: 0 2px 4px rgba(52, 24, 8, 0.3);
+      transition: left 0.18s ease;
+    }
+
+    .cozy-switch.off {
+      background: linear-gradient(180deg, #cbb392 0%, #b39570 100%);
+      box-shadow: inset 0 2px 4px rgba(58, 34, 16, 0.22);
+    }
+
+    .cozy-switch.off::after {
+      left: 2px;
+    }
+
+    /* About Game — Hamster Diary & Parchment Style */
+    .about-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1.5px dashed rgba(138, 86, 48, 0.3);
+    }
+
+    .about-mini-logo {
+      width: min(215px, 62vw);
+      height: auto;
+      display: block;
+    }
+
+    .about-hamster-art {
+      width: 138px;
+      height: 126px;
+      object-fit: contain;
+      object-position: center bottom;
+      margin-top: -22px;
+      filter: drop-shadow(0 5px 10px rgba(84, 46, 18, 0.24));
+    }
+
+    .about-diary-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .about-field {
+      background: rgba(255, 253, 246, 0.8);
+      border: 1.5px solid rgba(146, 96, 54, 0.26);
+      border-radius: 14px;
+      padding: 10px 13px;
+    }
+
+    .about-field-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #8f5b32;
+      letter-spacing: 0.8px;
+      margin-bottom: 4px;
+    }
+
+    .about-field-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: #462510;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 22px;
+    }
+
+    .about-field-value.about-desc-area {
+      min-height: 46px;
+    }
+
+    .about-git-link {
+      color: #9e5619;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 800;
+    }
+
+    .about-licenses {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1.5px dashed rgba(138, 86, 48, 0.25);
+      font-size: 12px;
+      color: #7c5230;
+    }
+
+    .about-licenses summary {
+      cursor: pointer;
+      font-weight: 800;
+      color: #7a4b25;
+      padding: 4px 0;
+    }
+
+    .about-licenses p {
+      margin: 6px 0 0;
+      line-height: 1.5;
+      color: #6e482a;
+    }
+
+    /* Confirm New Kingdom Modal */
+    .confirm-panel {
+      width: min(356px, 90vw);
+    }
+
+    .confirm-message {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: #4e2c15;
+      text-align: center;
+      margin: 4px 0;
+      font-weight: 700;
+    }
+
+    /* Reduced Motion Setting */
+    body.reduced-motion *,
+    body.reduced-motion *::before,
+    body.reduced-motion *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+
+    /* Compact Portrait Phones & Short Viewports */
+    @media (max-height: 700px) {
+      #title-stage {
+        padding-top: max(10px, env(safe-area-inset-top));
+        padding-bottom: max(14px, env(safe-area-inset-bottom));
+      }
+      .title-logo-zone {
+        width: min(310px, 84vw);
+        margin-top: 0;
+      }
+      .logo-hamster-btn {
+        width: 86px;
+        height: 68px;
+        margin-bottom: -22px;
+      }
+      .title-menu-stack {
+        gap: 8px;
+        margin-bottom: 2px;
+      }
+      .title-menu-btn {
+        min-height: 46px;
+        padding: 7px 14px;
+      }
+      .title-menu-btn.is-primary {
+        min-height: 52px;
+      }
+      .menu-btn-label {
+        font-size: 15.5px;
+      }
+    }
+
+    @media (min-width: 900px) and (min-height: 600px) {
+      .title-logo-zone {
+        width: min(440px, 42vw);
+        margin-top: clamp(8px, 2.5dvh, 26px);
+      }
+      .logo-hamster-btn {
+        width: 122px;
+        height: 94px;
+        margin-bottom: -28px;
+      }
+      .title-menu-stack {
+        width: 318px;
+        gap: 12px;
+        margin-bottom: clamp(16px, 4dvh, 38px);
+      }
+    }
+
+    /* ============================================================
+       RESPONSIVE: NARROW / EDITOR PANE / PORTRAIT & LANDSCAPE PHONE
+       ============================================================ */
+    @media (pointer: coarse) {
+      .hotkey-badge {
+        display: none;
+      }
+      .zoom-btn {
+        width: 42px;
+        height: 42px;
+      }
+      .mini-btn.icon-only {
+        width: 38px;
+        height: 38px;
+      }
+    }
+
+    @media (max-width: 960px) {
+      #top-bar {
+        gap: 6px;
+      }
+      .hud-zone {
+        padding: 3px 6px;
+        border-radius: 13px;
+      }
+      .stat-item {
+        padding: 3px 6px;
+        font-size: 12px;
+        gap: 4px;
+      }
+      .season-bar-wrap {
+        width: 52px;
+      }
+    }
+
+    /* Portrait Phone & Narrow Screens (e.g. 390x844) */
+    @media (max-width: 600px) {
+      #ui-root {
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      }
+      #top-bar {
+        padding-left: 42px;
+        gap: 5px;
+        justify-content: space-between;
+      }
+      #stat-seeds,
+      #stat-berries {
+        display: none;
+      }
+      #zone-resources {
+        order: 1;
+        flex: 0 1 auto;
+        gap: 3px;
+      }
+      #zone-system {
+        order: 2;
+        margin-left: auto;
+        gap: 3px;
+      }
+      #zone-colony {
+        order: 3;
+        justify-content: space-between;
+        margin-left: -42px;
+        width: calc(100% + 42px);
+      }
+      .stat-divider,
+      .hotkey-badge {
+        display: none;
+      }
+      #zone-system .mini-btn.icon-only {
+        width: 30px;
+        height: 30px;
+        min-width: 30px;
+        min-height: 30px;
+      }
+      #zone-system .mini-btn {
+        min-height: 30px;
+        padding: 3px 6px;
+        font-size: 11.5px;
+      }
+      #bottom-bar {
+        width: 100%;
+        max-width: 100%;
+        padding: 4px 5px;
+        gap: 3px;
+        border-radius: 16px;
+      }
+      .tool-group {
+        gap: 3px;
+        flex: 1;
+        min-width: 0;
+      }
+      .tool-btn {
+        min-width: 0;
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        padding: 4px 2px;
+        min-height: 46px;
+        gap: 2px;
+      }
+      .tool-text-col {
+        align-items: center;
+      }
+      .tool-sub,
+      .build-chevron {
+        display: none;
+      }
+      .tool-label {
+        font-size: 11px;
+        line-height: 1.1;
+      }
+      .tool-divider {
+        height: 26px;
+        margin: 0 1px;
+      }
+      #build-drawer,
+      #decor-drawer {
+        max-height: 44vh;
+        overflow-y: auto;
+      }
+      .build-grid,
+      .decor-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .build-card {
+        min-height: 64px;
+        padding: 7px 6px;
+      }
+      .decor-card {
+        padding: 6px;
+      }
+      #hint-strip {
+        font-size: 11px;
+        padding: 2px 10px;
+      }
+      #placement-bar {
+        width: 100%;
+        padding: 5px 7px 5px 10px;
+      }
+    }
+
+    /* Short Mobile Landscape (e.g. 844x390) */
+    @media (max-height: 460px) {
+      #ui-root {
+        padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      }
+      #top-bar {
+        padding-left: 42px;
+        gap: 5px;
+      }
+      .hud-zone {
+        padding: 2px 6px;
+        border-radius: 12px;
+      }
+      .stat-item {
+        padding: 2px 6px;
+        font-size: 11.5px;
+      }
+      #hint-strip {
+        display: none;
+      }
+      #zoom-controls {
+        flex-direction: row;
+        padding: 4px;
+        border-radius: 13px;
+      }
+      .zoom-sep {
+        width: 1px;
+        height: 22px;
+      }
+      .zoom-btn {
+        width: 34px;
+        height: 34px;
+      }
+      .tool-btn {
+        min-width: 68px;
+        min-height: 40px;
+        padding: 4px 8px;
+      }
+      .tool-sub {
+        display: none;
+      }
+      .build-card {
+        min-height: 58px;
+        padding: 5px;
+      }
+      .decor-card {
+        padding: 5px;
+        gap: 2px;
+      }
+      .decor-card-effect {
+        display: none;
+      }
+      #hamster-card {
+        width: min(252px, 66vw);
+        padding: 8px 10px;
+      }
+      #title-stage {
+        flex-direction: row;
+        justify-content: space-around;
+        align-items: center;
+        gap: 16px;
+        padding: 10px 24px;
+      }
+      .title-logo-zone {
+        width: min(290px, 42vw);
+        margin-top: 0;
+      }
+      .logo-hamster-btn {
+        width: 78px;
+        height: 60px;
+        margin-bottom: -18px;
+      }
+      .title-menu-stack {
+        width: min(270px, 44vw);
+        gap: 7px;
+        margin-bottom: 0;
+      }
+      .title-menu-btn {
+        min-height: 42px;
+        padding: 5px 12px;
+      }
+      .title-menu-btn.is-primary {
+        min-height: 46px;
+      }
+      .menu-btn-label {
+        font-size: 14.5px;
+      }
+    }
+
+    /* ============================================================
+       ECOLOGY & AGRICULTURE EXPANSION PANELS (Warm Wood & Gold)
+       ============================================================ */
+    .build-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .build-tab-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 34px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(224, 170, 86, 0.45);
+      background: rgba(34, 20, 12, 0.72);
+      color: var(--text-muted);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .build-tab-btn.active {
+      background: linear-gradient(180deg, #c48534, #8c5619);
+      border-color: var(--border-gold);
+      color: var(--text-cream);
+    }
+    .build-card.stage-locked {
+      opacity: 0.56;
+      filter: grayscale(0.45);
+    }
+    .lock-stage-badge {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 6px;
+      background: rgba(24, 12, 6, 0.85);
+      color: #ffd88c;
+      border: 1px solid rgba(224, 170, 86, 0.45);
+    }
+
+    /* Hamster Card Role Selector */
+    .hc-role-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin: 6px 0 8px;
+    }
+    .role-chip {
+      padding: 3px 8px;
+      min-height: 26px;
+      border-radius: 8px;
+      border: 1px solid rgba(224, 170, 86, 0.4);
+      background: rgba(28, 16, 9, 0.65);
+      color: var(--text-muted);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .role-chip.active {
+      background: linear-gradient(180deg, #b87b30, #855119);
+      border-color: #ffd882;
+      color: #fff9ec;
+    }
+
+    /* Unified Kingdom Hub Panel (Agri / Compendium / Achievements / Roles) */
+    #kingdom-panel {
+      position: fixed;
+      left: 50%;
+      top: 48%;
+      transform: translate(-50%, -50%);
+      width: min(520px, calc(100vw - 24px));
+      max-height: min(72dvh, calc(100dvh - 148px), 620px);
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, rgba(64, 40, 24, 0.97), rgba(38, 22, 13, 0.98));
+      border: 2.5px solid var(--border-gold);
+      border-radius: 20px;
+      box-shadow: 0 14px 40px rgba(8, 3, 1, 0.72), inset 0 1px 0 rgba(255, 240, 206, 0.2);
+      padding: 12px 14px;
+      pointer-events: auto;
+      z-index: 45;
+    }
+    .kingdom-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+    .kingdom-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 36px;
+      padding: 4px 6px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(224, 170, 86, 0.4);
+      background: rgba(24, 14, 8, 0.6);
+      color: var(--text-muted);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .kingdom-tab-btn.active {
+      background: linear-gradient(180deg, #c98a36, #8f571a);
+      border-color: #ffe08a;
+      color: #fff9eb;
+    }
+    #kingdom-body {
+      overflow-y: auto;
+      flex: 1;
+      padding-right: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .k-section-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #ffe09c;
+      margin-top: 2px;
+    }
+    .agri-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .agri-kpi {
+      background: rgba(24, 14, 8, 0.56);
+      border: 1px solid rgba(224, 170, 86, 0.35);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .kpi-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .kpi-val {
+      font-size: 15px;
+      color: var(--text-cream);
+    }
+    .kpi-val.ok { color: #9be884; }
+    .kpi-val.warn { color: #ffb37a; }
+    .agri-summary-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      background: rgba(24, 14, 8, 0.42);
+      border-radius: 10px;
+      padding: 7px 10px;
+    }
+    .agri-summary-row strong { color: var(--text-cream); }
+    .agri-emergency-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(145, 42, 30, 0.55);
+      border: 1.5px solid rgba(242, 130, 114, 0.7);
+      font-size: 12px;
+    }
+    .agri-seed-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .agri-seed-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(24, 14, 8, 0.5);
+      border: 1px solid rgba(224, 170, 86, 0.28);
+      font-size: 12.5px;
+    }
+    .agri-seed-chip strong {
+      margin-left: auto;
+      color: #ffe38f;
+    }
+    .agri-crystal-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .agri-crystal-pill {
+      padding: 4px 9px;
+      border-radius: 99px;
+      border: 1px solid rgba(224, 170, 86, 0.4);
+      background: rgba(24, 14, 8, 0.55);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Compendium */
+    .comp-top-meta {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .comp-sub-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .comp-sub-btn {
+      padding: 4px 9px;
+      min-height: 30px;
+      border-radius: 9px;
+      border: 1px solid rgba(224, 170, 86, 0.35);
+      background: rgba(24, 14, 8, 0.5);
+      color: var(--text-muted);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .comp-sub-btn.active {
+      background: rgba(190, 126, 46, 0.85);
+      border-color: #ffe08a;
+      color: #fff;
+    }
+    .comp-list, .ach-list, .role-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .comp-card {
+      display: flex;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(24, 14, 8, 0.55);
+      border: 1px solid rgba(224, 170, 86, 0.3);
+    }
+    .comp-card.unlocked {
+      border-color: rgba(224, 170, 86, 0.65);
+    }
+    .comp-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(68, 42, 24, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .comp-ico.silhouette svg {
+      filter: brightness(0.18) contrast(1.2);
+      opacity: 0.72;
+    }
+    .comp-info { flex: 1; min-width: 0; }
+    .comp-name-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+    .comp-name { font-size: 13.5px; font-weight: 800; color: var(--text-cream); }
+    .comp-rarity { font-size: 11px; font-weight: 800; }
+    .comp-desc, .comp-hint { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+    .comp-meta { font-size: 11px; color: #c7ab82; margin-top: 3px; }
+
+    /* Achievements & Progression Stage */
+    .stage-banner {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(110, 72, 34, 0.55), rgba(54, 34, 18, 0.72));
+      border: 1.5px solid rgba(240, 190, 96, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .stage-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+    }
+    .stage-pill {
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #e0a042;
+      color: #2b160a;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .stage-desc { font-size: 12.5px; color: var(--text-cream); }
+    .stage-unlocks { font-size: 12px; color: #b4f596; }
+    .stage-next { font-size: 11.5px; color: #ffe39c; }
+    .ach-row {
+      display: flex;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(24, 14, 8, 0.52);
+      border: 1px solid rgba(224, 170, 86, 0.28);
+    }
+    .ach-row.done {
+      border-color: rgba(139, 224, 123, 0.72);
+      background: rgba(44, 68, 34, 0.42);
+    }
+    .ach-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: rgba(68, 42, 24, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .ach-info { flex: 1; min-width: 0; }
+    .ach-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .ach-badge {
+      font-size: 10.5px;
+      padding: 1px 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+    }
+    .ach-badge.done {
+      background: rgba(139, 224, 123, 0.25);
+      color: #b4f596;
+    }
+    .ach-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .ach-reward { font-size: 11.5px; color: #ffe18c; margin-top: 2px; }
+
+    /* Roles Tab */
+    .role-row {
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(24, 14, 8, 0.52);
+      border: 1px solid rgba(224, 170, 86, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .role-ham-info {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+    }
+    .role-personality {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+    .role-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    /* Plot / Agriculture Facility Inspector */
+    #plot-inspector {
+      position: fixed;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%);
+      width: min(360px, calc(100vw - 24px));
+      max-height: 54dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(64, 40, 24, 0.96), rgba(38, 22, 13, 0.97));
+      border: 2px solid var(--border-gold);
+      border-radius: 18px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow-deep);
+      pointer-events: auto;
+      z-index: 42;
+    }
+    .pi-lv-effect {
+      font-size: 11.5px;
+      color: #b4f596;
+      margin-bottom: 6px;
+    }
+    .pi-crop-status {
+      background: rgba(24, 14, 8, 0.52);
+      border-radius: 11px;
+      padding: 8px;
+      margin-bottom: 8px;
+    }
+    .pi-crop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 5px;
+    }
+    .pi-crop-row > span:first-child {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pi-stage-pill {
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(139, 224, 123, 0.22);
+      color: #b4f596;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .pi-bar-track {
+      height: 7px;
+      border-radius: 5px;
+      background: rgba(14, 8, 4, 0.78);
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+    .pi-bar-fill.growth {
+      height: 100%;
+      background: linear-gradient(90deg, #7fd173, #ffe169);
+    }
+    .pi-eta {
+      font-size: 11.5px;
+      color: #ffe39c;
+      margin-bottom: 4px;
+    }
+    .pi-meters {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .pi-sub-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .pi-crop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .pi-crop-btn {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 6px;
+      min-height: 32px;
+      border-radius: 9px;
+      border: 1px solid rgba(224, 170, 86, 0.35);
+      background: rgba(24, 14, 8, 0.56);
+      color: var(--text-cream);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pi-crop-btn.active {
+      background: rgba(188, 126, 44, 0.8);
+      border-color: #ffe08a;
+    }
+    .pi-crop-btn small {
+      margin-left: auto;
+      color: #ffe39c;
+      font-size: 10.5px;
+    }
+    .pi-upgrade-btn {
+      width: 100%;
+      min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 11px;
+      border: 1.5px solid #9ef08d;
+      background: linear-gradient(180deg, #5d9c4b, #3d6e2f);
+      color: #fff;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pi-upgrade-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .pi-max-lv, .pi-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    /* Random Ecological Event Modal */
+    #eco-event-modal {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(370px, calc(100vw - 28px));
+      background: linear-gradient(180deg, rgba(68, 42, 24, 0.98), rgba(40, 23, 13, 0.98));
+      border: 2.5px solid #ffd875;
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 16px 42px rgba(6, 2, 0, 0.78);
+      pointer-events: auto;
+      z-index: 60;
+      text-align: center;
+    }
+    .eco-event-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: rgba(24, 14, 8, 0.65);
+      border: 1.5px solid rgba(255, 216, 117, 0.65);
+      margin-bottom: 8px;
+    }
+    #eco-event-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffe8a3;
+      margin-bottom: 6px;
+    }
+    #eco-event-desc {
+      font-size: 13px;
+      color: var(--text-cream);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    #eco-event-choices {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .eco-choice-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(224, 170, 86, 0.65);
+      background: linear-gradient(180deg, #7d5230, #54341d);
+      color: var(--text-cream);
+      font-family: var(--font-ui);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .eco-choice-btn:hover {
+      border-color: #ffe08a;
+      filter: brightness(1.1);
+    }
+    .eco-choice-label { font-size: 13.5px; font-weight: 800; }
+    .eco-choice-hint { font-size: 11.5px; color: #ffe09c; }
+  </style>
+<style>
+#portal-link,#storage-note{position:fixed;z-index:45;left:calc(10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));padding:6px 12px;border:1px solid #f4cc84;border-radius:30px;background:#412716eb;color:#fff2cd;text-decoration:none;font:600 12px/16px var(--font-ui);box-shadow:0 2px 6px #32170442;touch-action:manipulation}
+#storage-note{top:44%;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;pointer-events:none}
+#ui-root{padding-top:calc(44px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+body:has(.story-modal-backdrop:not(.hud-hidden)) #portal-link{display:none}
+</style></head>
+<body>
+  <a id="portal-link" href="https://liminglab.cn/#games">返回门户</a>
+  <output id="storage-note" hidden role="status"></output>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- TOP STATUS BAR: 3 Logical Functional Zones -->
+    <div id="top-bar" class="hud-hidden">
+      <!-- Zone 1: Resources & Relics -->
+      <div class="hud-zone" id="zone-resources" aria-label="资源储备">
+        <div class="stat-item" id="stat-seeds" title="葵花籽储备">
+          <span class="ico" data-icon="seed"></span>
+          <span id="val-seeds">12</span>
+        </div>
+        <div class="stat-item" id="stat-berries" title="浆果储备">
+          <span class="ico" data-icon="berry"></span>
+          <span id="val-berries">10</span>
+        </div>
+        <div class="stat-item" id="stat-food" title="总粮食 / 粮仓上限">
+          <span class="ico" data-icon="basket"></span>
+          <span id="val-food">22 / 45</span>
+        </div>
+        <div class="stat-divider"></div>
+        <button class="stat-item clickable" id="stat-relics" title="点击查看已发现的古代遗物">
+          <span class="ico" data-icon="relic"></span>
+          <span id="val-relics">0/6</span>
+        </button>
+      </div>
+
+      <!-- Zone 2: Colony Population & Season -->
+      <div class="hud-zone" id="zone-colony" aria-label="族群与季节">
+        <div class="stat-item" id="stat-pop" title="仓鼠族群 / 人口上限">
+          <span class="ico" data-icon="hamster"></span>
+          <span id="val-pop">4 / 6</span>
+        </div>
+        <button class="mini-btn compact" id="btn-breed" title="消耗 12 食物迎接新仓鼠 (快捷键 B)">
+          <span class="ico" data-icon="breed" data-icon-class="ui-svg sm"></span>
+          <span>繁衍</span>
+        </button>
+        <div class="stat-divider"></div>
+        <div class="stat-item" id="stat-season" title="当前季节与天数进度">
+          <span class="ico" id="icon-season" data-icon="spring"></span>
+          <div class="season-meta">
+            <span id="val-season">春季 · 第1天</span>
+            <div class="season-bar-wrap"><div class="season-bar-fill" id="bar-season"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zone 3: System Controls -->
+      <div class="hud-zone" id="zone-system" aria-label="系统控制">
+        <button class="mini-btn icon-only" id="btn-pause" title="暂停 / 继续 (快捷键 P)">
+          <span class="ico" id="icon-pause" data-icon="pause"></span>
+        </button>
+        <button class="mini-btn" id="btn-speed" title="切换游戏速度 (1x / 2x)">
+          <span class="ico" data-icon="speed" data-icon-class="ui-svg sm"></span>
+          <span id="val-speed">1x</span>
+        </button>
+        <button class="mini-btn icon-only" id="btn-mute" title="音量与环境音设置">
+          <span class="ico" id="icon-mute" data-icon="sound_on"></span>
+        </button>
+        <button class="mini-btn icon-only" id="btn-menu" title="保存并返回主菜单">
+          <span class="ico" data-icon="home"></span>
+        </button>
+
+        <div id="audio-popover" class="hud-hidden">
+          <div class="audio-row">
+            <span class="audio-label"><span class="ico" data-icon="sound_on" data-icon-class="ui-svg sm"></span>主音量</span>
+            <input type="range" id="hud-vol-slider" class="audio-slider" min="0" max="100" value="72">
+          </div>
+          <div class="audio-row">
+            <span class="audio-label"><span class="ico" data-icon="ambience" data-icon-class="ui-svg sm"></span>地下环境音</span>
+            <button class="toggle-pill" id="hud-amb-toggle">开启</button>
+          </div>
+          <div class="audio-row">
+            <span class="audio-label"><span class="ico" data-icon="sfx" data-icon-class="ui-svg sm"></span>互动音效</span>
+            <button class="toggle-pill" id="hud-sfx-toggle">开启</button>
+          </div>
+          <div class="audio-row">
+            <span class="audio-label"><span class="ico" data-icon="sound_off" data-icon-class="ui-svg sm"></span>一键静音</span>
+            <button class="toggle-pill off" id="hud-mute-toggle">未静音</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MIDDLE LAYER: Toasts, Hamster Profile Card, Inspector, Relic Drawer, Camera Controls -->
+    <div id="mid-layer">
+      <div id="toast-stack"></div>
+
+      <div id="relic-panel" class="hud-hidden">
+        <div class="panel-header">
+          <span class="panel-title-wrap">
+            <span class="ico" data-icon="relic"></span>
+            <span>地下遗迹图鉴</span>
+          </span>
+          <button class="close-x" id="btn-close-relics" title="关闭">
+            <span class="ico" data-icon="close" data-icon-class="ui-svg sm"></span>
+          </button>
+        </div>
+        <div id="relic-list"></div>
+      </div>
+
+      <!-- Unified Kingdom Ecology & Agriculture Hub -->
+      <div id="kingdom-panel" class="hud-hidden" aria-label="王国生态与农业管理">
+        <div class="panel-header">
+          <span class="panel-title-wrap">
+            <span class="ico" data-icon="kingdom"></span>
+            <span>仓鼠地下王国 · 生态管理</span>
+          </span>
+          <button class="close-x" id="btn-close-kingdom" title="关闭">
+            <span class="ico" data-icon="close" data-icon-class="ui-svg sm"></span>
+          </button>
+        </div>
+        <div class="kingdom-tabs">
+          <button class="kingdom-tab-btn active" data-ktab="agri">
+            <span class="ico" data-icon="crop_sunflower" data-icon-class="ui-svg sm"></span>
+            <span>农业</span>
+          </button>
+          <button class="kingdom-tab-btn" data-ktab="compendium">
+            <span class="ico" data-icon="compendium" data-icon-class="ui-svg sm"></span>
+            <span>图鉴</span>
+          </button>
+          <button class="kingdom-tab-btn" data-ktab="achievements">
+            <span class="ico" data-icon="trophy" data-icon-class="ui-svg sm"></span>
+            <span>成就</span>
+          </button>
+          <button class="kingdom-tab-btn" data-ktab="roles">
+            <span class="ico" data-icon="hamster" data-icon-class="ui-svg sm"></span>
+            <span>分工</span>
+          </button>
+        </div>
+        <div id="kingdom-body"></div>
+      </div>
+
+      <!-- Agriculture Plot / Facility Inspector -->
+      <div id="plot-inspector" class="hud-hidden" aria-label="农田与设施详情">
+        <div class="inspector-head">
+          <div id="plot-insp-title-wrap" style="display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;">
+            <span class="ico" id="plot-insp-icon" data-icon="plot_basic"></span>
+            <span id="plot-insp-title">普通种植床</span>
+          </div>
+          <button class="close-x" id="btn-close-plot-insp" title="关闭">
+            <span class="ico" data-icon="close" data-icon-class="ui-svg sm"></span>
+          </button>
+        </div>
+        <div id="plot-insp-body"></div>
+      </div>
+
+      <!-- Random Ecological Event Modal -->
+      <div id="eco-event-modal" class="hud-hidden" aria-label="生态随机事件">
+        <div class="eco-event-badge"><span class="ico" id="eco-event-icon" data-icon="sparkle_star"></span></div>
+        <div id="eco-event-title">地下生态奇遇</div>
+        <div id="eco-event-desc"></div>
+        <div id="eco-event-choices"></div>
+      </div>
+
+      <!-- Cute Hamster Profile Card -->
+      <div id="hamster-card" class="hud-hidden">
+        <div class="hc-head">
+          <div class="hc-avatar" id="hc-avatar" title="点击聚焦这只仓鼠">
+            <img id="hc-avatar-img" src="assets/sprites/hamster_base.png" alt="仓鼠">
+          </div>
+          <div class="hc-title-col">
+            <div class="hc-name-row">
+              <span class="hc-name" id="hc-name">团子</span>
+              <span class="hc-trait" id="hc-trait">干饭小能手</span>
+            </div>
+            <div class="hc-look-row">
+              <span class="hc-coat-tag" id="hc-coat-tag"><span class="hc-coat-dot" id="hc-coat-dot"></span><span id="hc-coat-name">三花团子</span></span>
+              <span class="hc-acc-tag" id="hc-acc-tag">头顶小嫩芽</span>
+            </div>
+            <div class="hc-status" id="hc-status">正在巡逻散步</div>
+          </div>
+          <button class="close-x" id="btn-close-hamster" title="关闭">
+            <span class="ico" data-icon="close" data-icon-class="ui-svg sm"></span>
+          </button>
+        </div>
+        <div class="hc-bars">
+          <div class="hc-bar-row">
+            <span class="hc-bar-label"><span class="ico" data-icon="satiety" data-icon-class="ui-svg sm"></span>饱食度</span>
+            <div class="hc-bar-track"><div class="hc-bar-fill satiety" id="hc-bar-satiety" style="width:85%"></div></div>
+            <span class="hc-bar-val" id="hc-val-satiety">85%</span>
+          </div>
+          <div class="hc-bar-row">
+            <span class="hc-bar-label"><span class="ico" data-icon="mood" data-icon-class="ui-svg sm"></span>心情值</span>
+            <div class="hc-bar-track"><div class="hc-bar-fill mood" id="hc-bar-mood" style="width:88%"></div></div>
+            <span class="hc-bar-val" id="hc-val-mood">88%</span>
+          </div>
+        </div>
+        <div class="hc-role-row" id="hc-role-row"></div>
+        <div class="hc-actions">
+          <button class="hc-btn pet" id="btn-pet">
+            <span class="ico" data-icon="pet" data-icon-class="ui-svg sm"></span>
+            <span>抚摸</span>
+          </button>
+          <button class="hc-btn feed" id="btn-feed">
+            <span class="ico" data-icon="feed" data-icon-class="ui-svg sm"></span>
+            <span id="btn-feed-text">投喂零食 (1食)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tile Inspector Card -->
+      <div id="inspector-card" class="hud-hidden">
+        <div class="inspector-head">
+          <div id="inspector-title-wrap">
+            <span class="ico" id="inspector-icon" data-icon="home"></span>
+            <span id="inspector-title">仓鼠大厅</span>
+          </div>
+          <button class="close-x" id="btn-close-inspector" title="关闭">
+            <span class="ico" data-icon="close" data-icon-class="ui-svg sm"></span>
+          </button>
+        </div>
+        <div id="inspector-body">温暖的地下聚居中心。</div>
+      </div>
+
+      <!-- Compact Camera / Zoom Controls -->
+      <div id="zoom-controls" class="hud-hidden" aria-label="视角控制">
+        <button class="zoom-btn" id="btn-zoom-in" title="放大画面 (+)">
+          <span class="ico" data-icon="zoom_in"></span>
+        </button>
+        <span id="val-zoom">108%</span>
+        <button class="zoom-btn" id="btn-zoom-out" title="缩小画面 (-)">
+          <span class="ico" data-icon="zoom_out"></span>
+        </button>
+        <div class="zoom-sep"></div>
+        <button class="zoom-btn" id="btn-zoom-reset" title="重置视角并回到大厅 (0)">
+          <span class="ico" data-icon="zoom_reset"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- BOTTOM ACTION BAR + BUILD & DECOR SUBMENUS -->
+    <div id="bottom-bar-wrap" class="hud-hidden">
+      <div id="hint-strip">挖掘 · 拖过泥土标记 · 空格/右键拖镜头</div>
+
+      <!-- Compact Active Placement Strip -->
+      <div id="placement-bar" class="hud-hidden" aria-label="当前建造或装扮">
+        <div class="placement-info">
+          <span class="ico" id="placement-icon" data-icon="build" data-icon-class="ui-svg md"></span>
+          <div class="placement-text">
+            <span id="placement-name">储粮室</span>
+            <span id="placement-meta">8食 · 点击空地放置</span>
+          </div>
+        </div>
+        <div class="placement-actions">
+          <button class="mini-btn compact" id="btn-placement-switch" title="切换其他房间或家具">切换</button>
+          <button class="mini-btn compact" id="btn-placement-exit" title="退出放置模式 (Esc)">完成</button>
+        </div>
+      </div>
+
+      <!-- Build Submenu Cards (Base Rooms + Underground Agriculture Tabs) -->
+      <div id="build-drawer" class="hud-hidden" aria-label="建造房间与农业设施">
+        <div class="build-drawer-head">
+          <span class="build-drawer-title">
+            <span class="ico" data-icon="build" data-icon-class="ui-svg sm"></span>
+            <span>建造设施（点击空地放置）</span>
+          </span>
+          <button class="close-x" id="btn-close-build" title="收起建造栏">
+            <span class="ico" data-icon="close" data-icon-class="ui-svg sm"></span>
+          </button>
+        </div>
+        <div class="build-tabs">
+          <button class="build-tab-btn active" id="build-tab-base">
+            <span class="ico" data-icon="home" data-icon-class="ui-svg sm"></span>
+            <span>基础房间 (6)</span>
+          </button>
+          <button class="build-tab-btn" id="build-tab-agri">
+            <span class="ico" data-icon="crop_sunflower" data-icon-class="ui-svg sm"></span>
+            <span>农业设施 (10)</span>
+          </button>
+        </div>
+        <div class="build-grid" id="base-build-grid">
+          <button class="build-card tool-btn-selectable" data-tool="granary" id="tool-granary" title="建造储粮室 (快捷键 3)">
+            <span class="hotkey-badge">3</span>
+            <span class="ico" data-icon="granary" data-icon-class="ui-svg lg"></span>
+            <span class="build-card-name">储粮室</span>
+            <span class="build-card-meta"><span class="cost-tag">8食</span><span>+25仓</span></span>
+          </button>
+          <button class="build-card tool-btn-selectable" data-tool="nest" id="tool-nest" title="建造温暖巢穴 (快捷键 4)">
+            <span class="hotkey-badge">4</span>
+            <span class="ico" data-icon="nest" data-icon-class="ui-svg lg"></span>
+            <span class="build-card-name">温暖巢穴</span>
+            <span class="build-card-meta"><span class="cost-tag">10食</span><span>+2人口</span></span>
+          </button>
+          <button class="build-card tool-btn-selectable" data-tool="workshop" id="tool-workshop" title="建造仓鼠工坊 (快捷键 5)">
+            <span class="hotkey-badge">5</span>
+            <span class="ico" data-icon="workshop" data-icon-class="ui-svg lg"></span>
+            <span class="build-card-name">仓鼠工坊</span>
+            <span class="build-card-meta"><span class="cost-tag">14食</span><span>+25%速</span></span>
+          </button>
+          <button class="build-card tool-btn-selectable" data-tool="lantern" id="tool-lantern" title="建造暖心提灯 (快捷键 6)">
+            <span class="hotkey-badge">6</span>
+            <span class="ico" data-icon="lantern" data-icon-class="ui-svg lg"></span>
+            <span class="build-card-name">暖心提灯</span>
+            <span class="build-card-meta"><span class="cost-tag">6食</span><span>照明提速</span></span>
+          </button>
+          <button class="build-card tool-btn-selectable" data-tool="craftshop" id="tool-craftshop" title="建造手工艺品作坊 (快捷键 7)">
+            <span class="hotkey-badge">7</span>
+            <span class="ico" data-icon="craftshop" data-icon-class="ui-svg lg"></span>
+            <span class="build-card-name">手工艺坊</span>
+            <span class="build-card-meta"><span class="cost-tag">12食</span><span>制作家具</span></span>
+          </button>
+          <button class="build-card tool-btn-selectable" data-tool="garden" id="tool-garden" title="建造嫩芽花圃 (快捷键 8)">
+            <span class="hotkey-badge">8</span>
+            <span class="ico" data-icon="garden" data-icon-class="ui-svg lg"></span>
+            <span class="build-card-name">嫩芽花圃</span>
+            <span class="build-card-meta"><span class="cost-tag">10食</span><span>产粮心情</span></span>
+          </button>
+        </div>
+        <div class="build-grid hud-hidden" id="agri-build-grid"></div>
+      </div>
+
+      <!-- Handicraft Workshop & Cave Decoration Drawer -->
+      <div id="decor-drawer" class="hud-hidden" aria-label="手工艺品作坊与洞穴装扮">
+        <div class="build-drawer-head">
+          <span class="build-drawer-title">
+            <span class="ico" data-icon="craftshop" data-icon-class="ui-svg sm"></span>
+            <span>手工艺品作坊 · 洞穴装扮</span>
+            <span class="decor-status-pill" id="decor-workshop-status">需先建造手工艺坊</span>
+          </span>
+          <button class="close-x" id="btn-close-decor" title="收起装扮栏">
+            <span class="ico" data-icon="close" data-icon-class="ui-svg sm"></span>
+          </button>
+        </div>
+        <div class="decor-grid" id="decor-grid"></div>
+      </div>
+
+      <!-- Primary Grouped Action Dock -->
+      <div id="bottom-bar">
+        <div class="tool-group" aria-label="地形与互动工具">
+          <button class="tool-btn tool-btn-selectable" data-tool="select" id="tool-select" title="查看模式 (快捷键 1)">
+            <span class="hotkey-badge">1</span>
+            <span class="ico" data-icon="select" data-icon-class="ui-svg md"></span>
+            <span class="tool-text-col">
+              <span class="tool-label">查看</span>
+              <span class="tool-sub">互动/拖动</span>
+            </span>
+          </button>
+          <button class="tool-btn tool-btn-selectable active" data-tool="dig" id="tool-dig" title="挖掘模式 (快捷键 2)">
+            <span class="hotkey-badge">2</span>
+            <span class="ico" data-icon="dig" data-icon-class="ui-svg md"></span>
+            <span class="tool-text-col">
+              <span class="tool-label">挖掘</span>
+              <span class="tool-sub">开垦洞穴</span>
+            </span>
+          </button>
+          <button class="tool-btn tool-btn-selectable" data-tool="cancel" id="tool-cancel" title="取消标记或回收家具 (快捷键 9)">
+            <span class="hotkey-badge">9</span>
+            <span class="ico" data-icon="cancel" data-icon-class="ui-svg md"></span>
+            <span class="tool-text-col">
+              <span class="tool-label">取消</span>
+              <span class="tool-sub">清除/回收</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="tool-divider"></div>
+
+        <div class="tool-group" aria-label="建造、装扮与王国管理">
+          <button class="tool-btn" id="btn-build-toggle" title="打开建造与地下农业菜单">
+            <span class="ico" id="icon-build-toggle" data-icon="build" data-icon-class="ui-svg md"></span>
+            <span class="tool-text-col">
+              <span class="tool-label" id="label-build-toggle">建造</span>
+              <span class="tool-sub" id="sub-build-toggle">房间/农业</span>
+            </span>
+            <span class="ico build-chevron" data-icon="chevron_up" data-icon-class="ui-svg sm"></span>
+          </button>
+          <button class="tool-btn" id="btn-decor-toggle" title="打开手工艺品作坊与洞穴装扮">
+            <span class="ico" id="icon-decor-toggle" data-icon="decor" data-icon-class="ui-svg md"></span>
+            <span class="tool-text-col">
+              <span class="tool-label" id="label-decor-toggle">装扮</span>
+              <span class="tool-sub" id="sub-decor-toggle">手工艺品</span>
+            </span>
+            <span class="ico build-chevron" data-icon="chevron_up" data-icon-class="ui-svg sm"></span>
+          </button>
+          <button class="tool-btn" id="btn-kingdom-toggle" title="打开农业总览、自然图鉴、成就与仓鼠分工">
+            <span class="ico" data-icon="kingdom" data-icon-class="ui-svg md"></span>
+            <span class="tool-text-col">
+              <span class="tool-label">王国</span>
+              <span class="tool-sub">农业/图鉴</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cozy Storybook Full-Screen Main Menu Overlay -->
+  <div id="title-overlay">
+    <canvas id="title-fx-canvas" aria-hidden="true"></canvas>
+
+    <div id="title-stage">
+      <!-- Top Zone: Interactive Logo Hamster + Hand-Drawn Art Title Logo -->
+      <div class="title-logo-zone">
+        <button id="btn-logo-hamster" class="logo-hamster-btn" type="button" aria-label="点击互动小仓鼠">
+          <svg class="logo-hamster-svg" viewBox="0 0 140 105" aria-hidden="true">
+            <g class="lh-body-group">
+              <!-- Left & Right Ears -->
+              <g class="lh-ear-l">
+                <circle cx="44" cy="36" r="13.5" fill="#f5ca84" stroke="#4a2713" stroke-width="3.2" />
+                <circle cx="44" cy="36" r="7.2" fill="#f6a8b2" />
+              </g>
+              <g class="lh-ear-r">
+                <circle cx="96" cy="36" r="13.5" fill="#f5ca84" stroke="#4a2713" stroke-width="3.2" />
+                <circle cx="96" cy="36" r="7.2" fill="#f6a8b2" />
+              </g>
+
+              <!-- Plump Chubby Hamster Head & Upper Body -->
+              <path d="M31 74 C29 44, 45 27, 70 27 C95 27, 111 44, 109 74 C108 86, 94 92, 70 92 C46 92, 32 86, 31 74 Z" fill="#f7d294" stroke="#4a2713" stroke-width="3.4" stroke-linejoin="round" />
+              <!-- Warm Cream Forehead Tuft & Cheeks -->
+              <path d="M62 28 C65 21, 70 22, 71 27 C74 22, 78 24, 78 29" fill="#f7d294" stroke="#4a2713" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M36 69 C38 56, 51 52, 70 54 C89 52, 102 56, 104 69 C103 83, 88 89, 70 89 C52 89, 37 83, 36 69 Z" fill="#fff7e6" />
+              <!-- Tiny Cream Eyebrow Spots -->
+              <ellipse cx="55" cy="43" rx="4.2" ry="2.6" fill="#fff3d6" opacity="0.9" />
+              <ellipse cx="85" cy="43" rx="4.2" ry="2.6" fill="#fff3d6" opacity="0.9" />
+
+              <!-- Puffed Cheeks (Easter Egg: puff) -->
+              <g class="lh-puffed-cheeks">
+                <ellipse cx="41" cy="64" rx="14.5" ry="11.5" fill="#fff7e6" stroke="#4a2713" stroke-width="2.8" />
+                <ellipse cx="99" cy="64" rx="14.5" ry="11.5" fill="#fff7e6" stroke="#4a2713" stroke-width="2.8" />
+              </g>
+
+              <!-- Rosy Blush -->
+              <ellipse cx="45" cy="62" rx="8.5" ry="5.2" fill="#f598aa" opacity="0.72" />
+              <ellipse cx="95" cy="62" rx="8.5" ry="5.2" fill="#f598aa" opacity="0.72" />
+
+              <!-- Open Glossy Eyes -->
+              <g class="lh-eyes-open">
+                <circle cx="55" cy="54" r="6.4" fill="#3a1c0d" />
+                <circle cx="52.8" cy="51.6" r="2.3" fill="#ffffff" />
+                <circle cx="57.2" cy="56.2" r="1.1" fill="#ffffff" />
+                <circle cx="85" cy="54" r="6.4" fill="#3a1c0d" />
+                <circle cx="82.8" cy="51.6" r="2.3" fill="#ffffff" />
+                <circle cx="87.2" cy="56.2" r="1.1" fill="#ffffff" />
+              </g>
+
+              <!-- Happy Closed Eyes (Auto-blink & Easter Egg) -->
+              <g class="lh-eyes-closed">
+                <path d="M48.5 55 Q55 48.5 61.5 55" fill="none" stroke="#4a2713" stroke-width="3" stroke-linecap="round" />
+                <path d="M78.5 55 Q85 48.5 91.5 55" fill="none" stroke="#4a2713" stroke-width="3" stroke-linecap="round" />
+              </g>
+
+              <!-- Pink Heart Nose & Cute Smile -->
+              <path d="M66.5 58.5 Q70 55.5 73.5 58.5 Q70 63 66.5 58.5 Z" fill="#f0899c" stroke="#4a2713" stroke-width="1.6" stroke-linejoin="round" />
+              <path d="M63.5 63.5 Q66.8 66.8 70 63.2 Q73.2 66.8 76.5 63.5" fill="none" stroke="#4a2713" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+
+              <!-- Resting Little Pink Paws gripping the Logo -->
+              <ellipse cx="47" cy="83" rx="9" ry="6.2" fill="#f8b7c0" stroke="#4a2713" stroke-width="2.6" />
+              <ellipse class="lh-paw-r-rest" cx="93" cy="83" rx="9" ry="6.2" fill="#f8b7c0" stroke="#4a2713" stroke-width="2.6" />
+
+              <!-- Waving Paw (Easter Egg: wave) -->
+              <g class="lh-paw-wave">
+                <path d="M98 71 C108 62, 117 52, 114 45 C111 40, 102 45, 97 56 Z" fill="#f7d294" stroke="#4a2713" stroke-width="2.8" stroke-linejoin="round" />
+                <ellipse cx="111" cy="47" rx="7.2" ry="6.4" fill="#f8b7c0" stroke="#4a2713" stroke-width="2.5" />
+              </g>
+
+              <!-- Striped Sunflower Seed (Easter Egg: seed) -->
+              <g class="lh-seed-prop">
+                <path d="M70 57 C62 63, 60 73, 63 81 C65 85, 75 85, 77 81 C80 73, 78 63, 70 57 Z" fill="#6b442a" stroke="#4a2713" stroke-width="2.4" />
+                <path d="M70 59 C66.5 65, 65.5 73, 67 81 M70 59 C73.5 65, 74.5 73, 73 81" fill="none" stroke="#f8e6bd" stroke-width="2.1" stroke-linecap="round" />
+                <ellipse cx="60" cy="75" rx="6.5" ry="5" fill="#f8b7c0" stroke="#4a2713" stroke-width="2.2" />
+                <ellipse cx="80" cy="75" rx="6.5" ry="5" fill="#f8b7c0" stroke="#4a2713" stroke-width="2.2" />
+              </g>
+
+              <!-- Blooming Mini Sunflower (Easter Egg: repeated clicks!) -->
+              <g class="lh-sunflower-prop">
+                <path d="M105 76 Q112 56 116 38" fill="none" stroke="#538f3d" stroke-width="3.6" stroke-linecap="round" />
+                <path d="M111 58 C101 55, 98 48, 106 47 C110 47, 113 52, 111 58 Z" fill="#82cf67" stroke="#4a2713" stroke-width="1.8" />
+                <g transform="translate(117, 32)">
+                  <circle cx="0" cy="-11" r="4.6" fill="#ffd24c" stroke="#4a2713" stroke-width="1.6" />
+                  <circle cx="9.5" cy="-5.5" r="4.6" fill="#ffc436" stroke="#4a2713" stroke-width="1.6" />
+                  <circle cx="9.5" cy="5.5" r="4.6" fill="#ffd24c" stroke="#4a2713" stroke-width="1.6" />
+                  <circle cx="0" cy="11" r="4.6" fill="#ffc436" stroke="#4a2713" stroke-width="1.6" />
+                  <circle cx="-9.5" cy="5.5" r="4.6" fill="#ffd24c" stroke="#4a2713" stroke-width="1.6" />
+                  <circle cx="-9.5" cy="-5.5" r="4.6" fill="#ffc436" stroke="#4a2713" stroke-width="1.6" />
+                  <circle cx="0" cy="0" r="6.5" fill="#7c4722" stroke="#4a2713" stroke-width="1.8" />
+                  <circle cx="-1.8" cy="-1.6" r="1.3" fill="#e5a657" />
+                  <circle cx="2" cy="1.5" r="1.2" fill="#e5a657" />
+                </g>
+              </g>
+            </g>
+          </svg>
+        </button>
+
+        <!-- Hand-Drawn Art Title Logo: 仓鼠地下王国 -->
+        <svg class="title-logo-svg" viewBox="0 0 420 132" role="img" aria-label="仓鼠地下王国">
+          <defs>
+            <linearGradient id="logoWoodGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#c48344" />
+              <stop offset="55%" stop-color="#9c5e2c" />
+              <stop offset="100%" stop-color="#76421c" />
+            </linearGradient>
+            <linearGradient id="logoTextGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fffdf4" />
+              <stop offset="55%" stop-color="#fff1cf" />
+              <stop offset="100%" stop-color="#f7d58b" />
+            </linearGradient>
+          </defs>
+
+          <!-- Decorative Tender Green Leaves behind wooden plaque -->
+          <path d="M40 52 C14 36, 12 18, 36 24 C50 28, 56 42, 40 52 Z" fill="#82cc66" stroke="#4a2713" stroke-width="2.6" stroke-linejoin="round" />
+          <path d="M26 74 C6 68, 6 52, 28 54 C40 56, 44 68, 26 74 Z" fill="#6ab951" stroke="#4a2713" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="M380 54 C404 38, 406 20, 382 26 C368 30, 364 44, 380 54 Z" fill="#82cc66" stroke="#4a2713" stroke-width="2.6" stroke-linejoin="round" />
+
+          <!-- Hand-Carved Wooden Signboard Base -->
+          <rect x="26" y="24" width="368" height="84" rx="34" fill="#522b13" transform="translate(0, 6)" />
+          <rect x="26" y="24" width="368" height="84" rx="34" fill="url(#logoWoodGrad)" stroke="#4a2713" stroke-width="3.6" />
+          <rect x="34" y="31" width="352" height="70" rx="28" fill="none" stroke="#f7dfa9" stroke-width="2" stroke-dasharray="10 6" opacity="0.65" />
+
+          <!-- Cute Corner Striped Sunflower Seeds -->
+          <g transform="translate(46, 98) rotate(-28)">
+            <ellipse cx="0" cy="0" rx="6.5" ry="11" fill="#6b442a" stroke="#4a2713" stroke-width="2" />
+            <path d="M0 -8 V8" stroke="#f6e2b3" stroke-width="2.2" stroke-linecap="round" />
+          </g>
+          <g transform="translate(61, 105) rotate(16)">
+            <ellipse cx="0" cy="0" rx="5.5" ry="9.5" fill="#6b442a" stroke="#4a2713" stroke-width="1.9" />
+            <path d="M0 -7 V7" stroke="#f6e2b3" stroke-width="2" stroke-linecap="round" />
+          </g>
+
+          <!-- Little Blooming Sunflower Accent on Right -->
+          <g transform="translate(382, 88)">
+            <circle cx="0" cy="-12" r="5" fill="#ffd24c" stroke="#4a2713" stroke-width="1.8" />
+            <circle cx="10.5" cy="-6" r="5" fill="#ffc233" stroke="#4a2713" stroke-width="1.8" />
+            <circle cx="10.5" cy="6" r="5" fill="#ffd24c" stroke="#4a2713" stroke-width="1.8" />
+            <circle cx="0" cy="12" r="5" fill="#ffc233" stroke="#4a2713" stroke-width="1.8" />
+            <circle cx="-10.5" cy="6" r="5" fill="#ffd24c" stroke="#4a2713" stroke-width="1.8" />
+            <circle cx="-10.5" cy="-6" r="5" fill="#ffc233" stroke="#4a2713" stroke-width="1.8" />
+            <circle cx="0" cy="0" r="7.5" fill="#7c4722" stroke="#4a2713" stroke-width="2" />
+            <circle cx="-2" cy="-2" r="1.4" fill="#f0b662" />
+            <circle cx="2.5" cy="1.8" r="1.3" fill="#f0b662" />
+          </g>
+
+          <!-- Plump Hand-Drawn Chinese Title Text with 3D Caramel Extrusion -->
+          <text x="210" y="83" text-anchor="middle" font-size="47" font-weight="900" letter-spacing="4" font-family="&quot;Varela Round&quot;, &quot;PingFang SC&quot;, &quot;Yuanti SC&quot;, &quot;Hiragino Maru Gothic ProN&quot;, &quot;Microsoft YaHei&quot;, sans-serif" fill="#4a240e" stroke="#4a240e" stroke-width="13" stroke-linejoin="round" transform="translate(0, 4)">仓鼠地下王国</text>
+          <text x="210" y="83" text-anchor="middle" font-size="47" font-weight="900" letter-spacing="4" font-family="&quot;Varela Round&quot;, &quot;PingFang SC&quot;, &quot;Yuanti SC&quot;, &quot;Hiragino Maru Gothic ProN&quot;, &quot;Microsoft YaHei&quot;, sans-serif" fill="url(#logoTextGrad)" stroke="#6c3917" stroke-width="7.5" stroke-linejoin="round" paint-order="stroke fill">仓鼠地下王国</text>
+        </svg>
+      </div>
+
+      <!-- Lower-Middle Zone: 4-Entry Vertical Hand-Drawn Menu -->
+      <nav class="title-menu-stack" aria-label="主菜单">
+        <button class="title-menu-btn hud-hidden" id="btn-continue" type="button">
+          <span class="menu-ico-wrap">
+            <span class="ico" data-icon="menu_cottage" data-icon-class="ui-svg md"></span>
+          </span>
+          <span class="menu-btn-text">
+            <span class="menu-btn-label">继续游戏</span>
+            <span class="continue-meta" id="continue-meta"></span>
+          </span>
+        </button>
+
+        <button class="title-menu-btn is-primary" id="btn-start" type="button" aria-label="Start">
+          <span class="menu-ico-wrap">
+            <span class="ico" data-icon="menu_sprout" data-icon-class="ui-svg md"></span>
+          </span>
+          <span class="menu-btn-text">
+            <span class="menu-btn-label">开始新王国</span>
+          </span>
+        </button>
+
+        <button class="title-menu-btn" id="btn-settings" type="button">
+          <span class="menu-ico-wrap">
+            <span class="ico" data-icon="menu_gear" data-icon-class="ui-svg md"></span>
+          </span>
+          <span class="menu-btn-text">
+            <span class="menu-btn-label">游戏设置</span>
+          </span>
+        </button>
+
+        <button class="title-menu-btn" id="btn-about" type="button">
+          <span class="menu-ico-wrap">
+            <span class="ico" data-icon="menu_book" data-icon-class="ui-svg md"></span>
+          </span>
+          <span class="menu-btn-text">
+            <span class="menu-btn-label">关于游戏</span>
+          </span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Confirmation Modal: Overwrite Existing Save for New Kingdom -->
+    <div id="confirm-new-modal" class="story-modal-backdrop hud-hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-new-title">
+      <div class="story-panel confirm-panel">
+        <div class="story-panel-head">
+          <span class="story-panel-title" id="confirm-new-title">
+            <span class="ico" data-icon="menu_sprout" data-icon-class="ui-svg md"></span>
+            <span>开启新的地下王国？</span>
+          </span>
+        </div>
+        <div class="story-panel-body">
+          <p class="confirm-message" id="confirm-new-desc">当前已有王国进度，开启新王国将覆盖原有存档，确定要继续吗？</p>
+        </div>
+        <div class="story-panel-foot">
+          <button class="story-btn" id="btn-confirm-cancel" type="button">再想想</button>
+          <button class="story-btn danger" id="btn-confirm-ok" type="button">确定开启</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Settings Modal -->
+    <div id="settings-modal" class="story-modal-backdrop hud-hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="story-panel">
+        <div class="story-panel-head">
+          <span class="story-panel-title" id="settings-modal-title">
+            <span class="ico" data-icon="menu_gear" data-icon-class="ui-svg md"></span>
+            <span>游戏设置</span>
+          </span>
+          <button class="story-close-btn" id="btn-close-settings" type="button" aria-label="关闭设置">
+            <span class="ico" data-icon="close" data-icon-class="ui-svg sm"></span>
+          </button>
+        </div>
+
+        <div class="story-panel-body">
+          <div class="settings-group">
+            <div class="setting-card">
+              <div class="setting-top">
+                <span class="setting-label">
+                  <span class="ico" data-icon="music_note" data-icon-class="ui-svg sm"></span>
+                  <span>背景音乐</span>
+                </span>
+                <button class="cozy-switch" id="set-bgm-toggle" type="button" aria-label="背景音乐开关"></button>
+              </div>
+              <div class="setting-slider-row">
+                <input type="range" id="set-bgm-vol" class="cozy-slider" min="0" max="100" value="68" aria-label="背景音乐音量">
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-top">
+                <span class="setting-label">
+                  <span class="ico" data-icon="ambience" data-icon-class="ui-svg sm"></span>
+                  <span>环境音效</span>
+                </span>
+                <button class="cozy-switch" id="set-amb-toggle" type="button" aria-label="环境音效开关"></button>
+              </div>
+              <div class="setting-slider-row">
+                <input type="range" id="set-amb-vol" class="cozy-slider" min="0" max="100" value="62" aria-label="环境音效音量">
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-top">
+                <span class="setting-label">
+                  <span class="ico" data-icon="sfx" data-icon-class="ui-svg sm"></span>
+                  <span>游戏音效</span>
+                </span>
+                <button class="cozy-switch" id="set-sfx-toggle" type="button" aria-label="游戏音效开关"></button>
+              </div>
+              <div class="setting-slider-row">
+                <input type="range" id="set-sfx-vol" class="cozy-slider" min="0" max="100" value="78" aria-label="游戏音效音量">
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-top">
+                <span class="setting-label">
+                  <span class="ico" data-icon="ui_click" data-icon-class="ui-svg sm"></span>
+                  <span>界面音效</span>
+                </span>
+                <button class="cozy-switch" id="set-ui-toggle" type="button" aria-label="界面音效开关"></button>
+              </div>
+              <div class="setting-slider-row">
+                <input type="range" id="set-ui-vol" class="cozy-slider" min="0" max="100" value="75" aria-label="界面音效音量">
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-top">
+                <span class="setting-label">
+                  <span class="ico" data-icon="dynamic_bg" data-icon-class="ui-svg sm"></span>
+                  <span>首页动态背景</span>
+                </span>
+                <button class="cozy-switch" id="set-dynbg-toggle" type="button" aria-label="首页动态背景开关"></button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-top">
+                <span class="setting-label">
+                  <span class="ico" data-icon="motion_fx" data-icon-class="ui-svg sm"></span>
+                  <span>动画效果</span>
+                </span>
+                <button class="cozy-switch" id="set-anim-toggle" type="button" aria-label="动画效果开关"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="story-panel-foot">
+          <button class="story-btn primary" id="btn-settings-back" type="button">返回主菜单</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- About Game Modal (Hamster Diary Style) -->
+    <div id="about-modal" class="story-modal-backdrop hud-hidden" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
+      <div class="story-panel">
+        <div class="story-panel-head">
+          <span class="story-panel-title" id="about-modal-title">
+            <span class="ico" data-icon="menu_book" data-icon-class="ui-svg md"></span>
+            <span>关于游戏</span>
+          </span>
+          <button class="story-close-btn" id="btn-close-about" type="button" aria-label="关闭关于游戏">
+            <span class="ico" data-icon="close" data-icon-class="ui-svg sm"></span>
+          </button>
+        </div>
+
+        <div class="story-panel-body">
+          <div class="about-hero">
+            <!-- Scaled-down Hand-Drawn Game Logo -->
+            <svg class="about-mini-logo" viewBox="0 0 360 88" role="img" aria-label="仓鼠地下王国">
+              <rect x="18" y="12" width="324" height="62" rx="26" fill="#9c5e2c" stroke="#4a2713" stroke-width="3.2" />
+              <rect x="25" y="18" width="310" height="50" rx="21" fill="none" stroke="#f7dfa9" stroke-width="1.6" stroke-dasharray="8 5" opacity="0.65" />
+              <text x="180" y="57" text-anchor="middle" font-size="36" font-weight="900" letter-spacing="3" font-family="&quot;Varela Round&quot;, &quot;PingFang SC&quot;, &quot;Yuanti SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif" fill="#fff8e6" stroke="#5d3114" stroke-width="6.5" stroke-linejoin="round" paint-order="stroke fill">仓鼠地下王国</text>
+            </svg>
+            <img class="about-hamster-art" src="assets/sprites/about_hamster_book.png" alt="抱着葵花籽坐在书本旁的小仓鼠">
+          </div>
+
+          <div class="about-diary-fields">
+            <div class="about-field">
+              <div class="about-field-label">游戏名称</div>
+              <div class="about-field-value" id="about-game-name">仓鼠地下王国</div>
+            </div>
+
+            <div class="about-field">
+              <div class="about-field-label">游戏介绍</div>
+              <div class="about-field-value about-desc-area" id="about-game-desc"></div>
+            </div>
+
+            <div class="about-field">
+              <div class="about-field-label">开发者</div>
+              <div class="about-field-value" id="about-game-dev"></div>
+            </div>
+
+            <div class="about-field">
+              <div class="about-field-label">Git 地址</div>
+              <div class="about-field-value" id="about-game-git"></div>
+            </div>
+          </div>
+
+          <details class="about-licenses">
+            <summary>第三方开源许可声明</summary>
+            <p>Varela Round 字体依据 SIL Open Font License 1.1 授权使用（详见 assets/fonts/OFL.txt）。</p>
+            <p>Phaser 引擎依据 MIT 开源协议授权使用。</p>
+          </details>
+        </div>
+
+        <div class="story-panel-foot">
+          <button class="story-btn primary" id="btn-about-back" type="button">返回主菜单</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/phaser.min.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
