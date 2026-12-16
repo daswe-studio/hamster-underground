@@ -1115,7 +1115,7 @@ export class GameUI {
     this.valSeeds.textContent = String(Math.floor(world.seeds));
     this.valBerries.textContent = String(Math.floor(world.berries));
     const foodInt = Math.floor(world.food);
-    this.valFood.textContent = `${foodInt} / ${world.maxFood}`;
+    this.valFood.textContent = `${foodInt}/${world.maxFood}`;
     this.statFood.classList.toggle('warn', foodInt <= 5);
 
     this.valPop.textContent = `${world.hamsters.length} / ${world.maxHamsters}`;

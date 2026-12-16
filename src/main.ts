@@ -5,6 +5,8 @@ import { BurrowScene } from './scenes/BurrowScene';
 import type { CropType, GameHandle, HamsterRole, RoomType, ToolType } from './types';
 import { GameUI } from './ui';
 
+// Suppress browser double-click defaults without swallowing repeated game taps.
+document.addEventListener('dblclick', event => event.preventDefault(), {capture: true});
 hydrateStaticIcons(document);
 
 const burrowScene = new BurrowScene();
